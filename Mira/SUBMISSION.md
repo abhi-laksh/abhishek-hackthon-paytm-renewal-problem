@@ -10,7 +10,7 @@
 - **Included outputs:** `pilot.jsonl` (1,000 people) and `rollout.jsonl` (10,000 people).
   - `python3 check.py shuttle 1000 pilot.jsonl`: 1,113/1,113 questions, every group correct, 20.00/20, PASS
   - `python3 check.py shuttle 10000 rollout.jsonl`: 11,125/11,125 questions, every group correct, 20.00/20, PASS
-- **Messy new data:** a broken JSON line, or a record with a missing field or an unreadable time, is skipped with a `WARNING` on stderr; the run continues. A failing question gets nulls and a warning. An exact replay is ignored. Two different copies of one id are reported and resolved by revision and time, never by line order. A forget is sticky: an older copy of a note cannot bring it back. Files with a byte-order mark read normally. `python3 -m unittest discover -s tests` runs these cases on invented records.
+- **Messy new data:** a broken JSON line, or a record with a missing field or an unreadable time, is skipped with a `WARNING` on stderr; the run continues. A failing question gets nulls and a warning. An exact replay is ignored. Two different copies of one id are reported and resolved by revision and time, never by line order. A forget is sticky: an older copy of a note cannot bring it back. Files with a byte-order mark read normally. `python3 -m unittest discover -s tests` runs these cases on invented records, plus 36 blind tests (`tests/test_blind.py`) for riders other than Mira, with answers worked out by hand from GUIDE.md.
 - **Demo:** `python3 demo.py data/1000/shuttle`, and `data/10000/shuttle` for Mira and Robin at 9:00.
 - **Practice tracks (optional):** all four are solved and pass their own checker at both sizes. See `practice/README.md`.
 

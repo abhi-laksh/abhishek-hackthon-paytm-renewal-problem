@@ -77,7 +77,8 @@ Any folder with the same 11 files works: `python3 starter.py <folder> > answers.
 ```sh
 python3 demo.py data/1000/renewal --no-ai     # the full story on screen, no network
 python3 bench.py                              # baseline vs entry, writes the table in BENCHMARK.md
-python3 -m unittest discover -s tests -v      # 26 tests
+python3 -m unittest discover -s tests -v      # 59 tests (21 skip on a fresh clone)
+python3 -m unittest tests.test_blind -v       # 33 blind tests that run anywhere
 ```
 - The demo can also ask Gemini to word the summary: set `GEMINI_API_KEY` in your environment and drop `--no-ai`. The code checks every number and record id in that wording against the facts; if the key is missing it prints a clear `ERROR` line and uses template wording. Nothing scored depends on it.
 - 21 of the tests need our invented test room in `tests/data`, which is not committed, so on a fresh clone they report skipped; the 5 tests for price lines and demo wording run anywhere.
@@ -107,7 +108,7 @@ Do not install packages and do not edit check.py or the data.
 | --- | --- |
 | `python3 demo.py data/1000/renewal` | Leena at 4:12 pm with evidence, the live test to 5:01 pm, a duplicate replay, and the drafted next step. Uses Gemini for wording if `GEMINI_API_KEY` is set, then checks that wording in code. Prints a clear error and uses template wording if the key is missing. Add `--no-ai` to skip it. |
 | `python3 bench.py` | Baseline vs entry: total time, peak memory, time after one update, checker points. Results in `BENCHMARK.md`. |
-| `python3 -m unittest discover -s tests -v` | 21 cases for live changes (later quote, bounced HOLD, revoked access, handoff, pause, replayed duplicate, corrected record, malformed record), which need our invented test room and are skipped on a fresh clone, plus 5 tests for price-line reading and demo wording that run anywhere. |
+| `python3 -m unittest discover -s tests -v` | 21 cases for live changes (later quote, bounced HOLD, revoked access, handoff, pause, replayed duplicate, corrected record, malformed record), which need our invented test room and are skipped on a fresh clone, plus 5 tests for price-line reading and demo wording, and 33 blind tests (`tests/test_blind.py`) that run anywhere. The blind tests use invented people, suppliers and a second organisation (not Leena or Kavya), with every expected amount worked out by hand from GUIDE.md, not from this code; the records live inside the test file. |
 
 ## How it is built
 

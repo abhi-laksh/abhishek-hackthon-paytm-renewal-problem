@@ -10,7 +10,7 @@
 - **Included outputs:** `pilot.jsonl` (1,000 people) and `rollout.jsonl` (10,000 people).
   - `python3 check.py renewal 1000 pilot.jsonl`: 605/605 groups, 20.00/20, PASS
   - `python3 check.py renewal 10000 rollout.jsonl`: 6,005/6,005 groups, 20.00/20, PASS
-- **Our own tests:** `tests/test_live_changes.py`, 21 live-change cases with hand-worked expected answers. Their invented test room is kept out of this repository, so here `python3 -m unittest discover -s tests` reports the suite as skipped.
+- **Our own tests:** `tests/test_live_changes.py`, 21 live-change cases with hand-worked expected answers. Their invented test room is kept out of this repository, so here `python3 -m unittest discover -s tests` reports the suite as skipped. `tests/test_blind.py` adds 33 blind tests that run on a fresh clone: invented people and suppliers, answers worked out by hand from GUIDE.md (access, riders, look-alike senders, approval limits, holds, handoffs, another organisation, unreadable price lines).
 - **Messy new data:** a broken JSON line or a record without org, id or room is skipped with a `WARNING` on stderr; the run continues. A record that arrives again with the same id but new content replaces the old copy; an exact replay is ignored. A price line that cannot be read exactly (or a missing Fleet line) leaves the price null with a `WARNING`, never a guessed number; harmless rewording such as `.00` or `per month` reads correctly.
 
 ## One decision in plain English

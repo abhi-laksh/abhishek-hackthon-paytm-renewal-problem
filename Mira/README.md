@@ -125,6 +125,7 @@ Do not install packages and do not edit check.py or the data.
 | --- | --- |
 | `python3 demo.py data/1000/shuttle` | Mira's morning at 8:43, 8:52, 8:53, 8:54, 9:00 and 9:03 with evidence, a rejected tempting record, the forgotten note kept out, a duplicate replay and a live change, and the message each rider would get (draft, not sent). Use `data/10000/shuttle` to compare Mira and Robin at 9:00. |
 | `python3 bench.py` | Baseline vs entry: total time, peak memory, time after one update, checker points. Results in `BENCHMARK.md`. |
+| `python3 -m unittest tests.test_blind -v` | 36 blind tests on invented riders (not Mira): same names, reused addresses, look-alike senders, late mail, pass ties and cancels, sheet vs boarding-staff disagreement, forgotten notes, another organisation with the same ids. Expected answers were worked out by hand from GUIDE.md, not from this code; the records live inside the test file, so it runs on a fresh clone. `python3 -m unittest discover -s tests` runs all 42. |
 | `practice/` | All four optional practice tracks, solved and passing their own checker. See [practice/README.md](practice/README.md). |
 
 ## How it is built
