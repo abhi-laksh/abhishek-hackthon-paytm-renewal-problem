@@ -63,13 +63,17 @@ def load(folder: Path) -> Dict[str, List[Row]]:
     return {name: list(read(folder, name)) for name in TABLES + ['questions']}
 
 
-def pick_question(questions: List[Row], wanted: Optional[str]) -> Row:
+def pick_question(questions: List[Row], wanted: Optional[str], tables: Dict[str, List[Row]]) -> Row:
     by_id = {q['id']: q for q in questions}
     if wanted:
         if wanted not in by_id:
             sys.exit('Question %s is not in questions.jsonl' % wanted)
         return by_id[wanted]
-    return next((by_id[q] for q in OPENING_QUESTIONS if q in by_id), questions[0])
+    opening = next((by_id[q] for q in OPENING_QUESTIONS if q in by_id), None)
+    if opening:
+        return opening
+    full = Chief(Store.from_tables(tables))  # new data: open on the first question someone may answer
+    return next((q for q in questions if full.answer(q).get('next')), questions[0])
 
 
 def split_events(tables: Dict[str, List[Row]], start) -> Tuple[Dict[str, List[Row]], List[Tuple]]:
@@ -183,6 +187,18 @@ def show_rejected(store: Store, org: str, task: Row, ans: dict, now) -> None:
         print('  Also rejected:')
         for _, record, kind, why in found[1:7]:
             print('    %s %-28s %s' % (record['id'], kind[:28], ex.short(why[0], 60)))
+    show_claims(store, org, task, ans, now)
+
+
+def show_claims(store: Store, org: str, task: Row, ans: dict, now) -> None:
+    claims = ex.ignored_claims(store, org, task, ans, now)
+    if not claims:
+        return
+    print('\n  Words that sound like a decision but do not count:')
+    for record, why in claims[:6]:
+        said = record.get('text') or (record.get('body') or '').splitlines()[0]
+        print('    %s %s "%s"' % (record['id'], ex.clock(record['at']), ex.short(said, 44)))
+        print('      -> ' + why)
 
 
 # ---------- section 3: live test ----------
@@ -302,6 +318,20 @@ def show_duplicate(ctx: dict) -> None:
 
 # ---------- section 5: drafts ----------
 
+def show_privacy(ctx: dict, questions: List[Row]) -> None:
+    """Other people asking about the same task: without a current grant they get nothing."""
+    q, people = ctx['q'], ctx['people']
+    section('5. Privacy: the same task asked by someone without access')
+    others = [o for o in questions if o['task'] == q['task'] and o['org'] == q['org'] and o['viewer'] != q['viewer']]
+    blocked = [o for o in others if not any(ctx['full'].answer(o).get(g) for g in GROUPS)]
+    if not blocked:
+        print('  No one without access asked about this task in this data.')
+        return
+    for o in sorted(blocked, key=lambda o: ts(o['at']))[:3]:
+        print('  %s asked at %s (question %s): no current grant -> all five groups null, nothing revealed.'
+              % (people.name(o['org'], o['viewer']), ex.clock(o['at']), o['id']))
+
+
 def reminder_text(f: dict) -> str:
     res, nxt, appr = f['reservation'], f['next'], f['approval'] or {}
     plan = {
@@ -323,6 +353,8 @@ def reminder_text(f: dict) -> str:
     if appr and not appr.get('price_cleared'):
         lines.append('Price not cleared: Finance %s, VP %s.' % (appr.get('finance_decision') or 'no sign-off',
                                                                  appr.get('vp_decision') or 'no sign-off'))
+    if nxt.get('reminder_overdue'):
+        lines.append('That reminder time (%s) has already passed: surface it to %s now.' % (nxt['reminder_time'], res['owner']))
     return '\n'.join(lines + [plan])
 
 
@@ -355,7 +387,7 @@ def template_summary(f: dict) -> str:
 
 
 def show_drafts(f: dict) -> Dict[str, str]:
-    section('5. Next step for a human to review (draft, not sent)')
+    section('6. Next step for a human to review (draft, not sent)')
     print('  Internal reminder (draft, not sent):')
     print('\n'.join('    ' + row for row in reminder_text(f).splitlines()))
     draft = supplier_draft(f)
@@ -427,7 +459,7 @@ def report_usage(usage: dict, version: str) -> None:
 
 
 def show_ai(f: dict, template: Dict[str, str], use_ai: bool, model: str) -> None:
-    section('6. AI wording (Gemini), verified in code against the computed facts')
+    section('7. AI wording (Gemini), verified in code against the computed facts')
     wording, source = template, 'template'
     key = os.environ.get('GEMINI_API_KEY', '').strip()
     if not use_ai:
@@ -483,7 +515,7 @@ def main() -> None:
     cli.add_argument('--model', default=DEFAULT_MODEL, help='Gemini model (default: %(default)s)')
     args = cli.parse_args()
     tables = load(args.folder)
-    q = pick_question(tables['questions'], args.question)
+    q = pick_question(tables['questions'], args.question, tables)
     before, later = split_events(tables, ts(q['at']))
     store = Store.from_tables(before)
     chief, people = Chief(store), ex.People(tables['staff'])
@@ -502,6 +534,7 @@ def main() -> None:
            'later': later, 'full': Chief(Store.from_tables(tables))}
     show_live(ctx, stops)
     show_duplicate(ctx)
+    show_privacy(ctx, tables['questions'])
     template = show_drafts(facts)
     show_ai(facts, template, not args.no_ai, args.model)
     print('\nNothing was sent, signed, booked or paid. All drafts await a human.')

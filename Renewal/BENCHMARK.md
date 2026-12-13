@@ -24,3 +24,5 @@
 Entry: only the touched room. `Store.add` bumps that room's version, so only questions about that room miss the cache and re-read that room's records; every other answer comes from the cache. Measured: 1,000 people: 59 records in that room (mail table +1); 10,000 people: 54 records in that room (mail table +1). Baseline: every question is recomputed and every lookup rescans the full tables.
 
 Not measured: CPU time, interpreter start-up, and memory of the separate check.py process.
+
+Cost of answering after an update: ₹0 (no model or paid service is called). Whole-process cross-check with `/usr/bin/time -l` (includes Python start-up): 0.03 s / 26 MiB at 1,000 people, 0.12 s / 56 MiB at 10,000.

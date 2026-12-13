@@ -10,7 +10,8 @@
 - **Included outputs:** `pilot.jsonl` (1,000 people) and `rollout.jsonl` (10,000 people).
   - `python3 check.py renewal 1000 pilot.jsonl`: 605/605 groups, 20.00/20, PASS
   - `python3 check.py renewal 10000 rollout.jsonl`: 6,005/6,005 groups, 20.00/20, PASS
-- **Our own tests:** `python3 -m unittest discover -s tests -v`. 19 live-change cases on an invented room with hand-worked expected answers.
+- **Our own tests:** `python3 -m unittest discover -s tests -v`. 21 live-change cases on an invented room with hand-worked expected answers.
+- **Messy new data:** a broken JSON line or a record without org, id or room is skipped with a `WARNING` on stderr; the run continues. A record that arrives again with the same id but new content replaces the old copy; an exact replay is ignored.
 
 ## One decision in plain English
 
@@ -23,13 +24,18 @@
   - Latest valid offer: quote `xd45d4a1e193d`, from letter `x644f190f879f`. It costs ₹58,08,000 a year: fleet plus the mandatory dispatch desk.
   - Increase: ₹5,28,000, which is 1,000 basis points. Mobilisation of ₹1,20,000 is paid once, so year one is ₹59,28,000.
 - **Approvals:** the price is over the room policy (`xd08f8b22adbc`). Finance cleared it (`x31a1fa36f089`), but the VP voted "hold" (`x89062471f7b3`), so it is not cleared. Chat (`xec21a9c1ba3a`) cannot approve a price.
-- **Next step:** `request_hold`. Ask Arjun to send a capacity-only HOLD to the booking desk now, keeping price separate. Keep the existing reminder `x414554e45b39`, which rings at 3:15 pm.
+- **Next step:** `request_hold`. Ask Arjun to send a capacity-only HOLD to the booking desk now, keeping price separate. The existing reminder `x414554e45b39` was due at 3:15 pm and has already passed, so it is surfaced to Arjun now (kept, not duplicated).
 
 **Records we rejected, and why:**
 - **HOLD `x1a9f7e83fac9`** (3:27 pm) looks like the reservation, but it is a **draft** and was never delivered.
 - **Bounced HOLD `xae6c6cc6e6b2`:** a delivery failure has no effect.
 - **HOLD to `desk@copperleaf.example` (`x5b4e22c39057`):** that is the wrong desk.
 - **Quote `xafe475799c66`:** it came from the look-alike sender `copperleaf-freight.example`, not the supplier named in the agreement.
+- **HOLD `x987d3c8e69cb`** (4:05 pm, from Arjun's address) belongs to another organisation that reuses the same room id. It is ignored and never shown.
+- **"Pause supplier contact until the audit"** (`x1025a8b11c17`) was written by a *different* Vikram Shah (`xcc1235e0f83d`), not the VP named in the policy (`x39d0d89b2229`), so contact is not paused.
+- **"Approved."** and **"Done."** in chat are about another task, and chat can never approve a price or book buses. **"Confirmed. The cargo pickup is booked"** came from the look-alike domain.
+
+**Privacy:** Kavya Rao (analyst) asks about the same task at 4:12 pm (`x1c2d4486a21a`). Her access was revoked, so all five groups are null and nothing is revealed.
 
 **Duplicate:** replaying reminder record `x414554e45b39` twice is ignored (`Store.add` returns False). The room version and the answer are unchanged, and there is still exactly one reminder.
 
@@ -41,6 +47,7 @@
 | 4:36 pm | New valid quote r3 `x35ec18e5b3f6`: increase drops to ₹2,16,000 (4.09%), within limits; old votes no longer apply | Yes: request the hold |
 | 4:43 pm | VP approved and Finance cleared r3 | Yes: review the price; the reservation is still open |
 | 4:48 pm | Delivered HOLD `x1621e74b446a` reaches the desk after the promised time | Reservation `closed` (late); reminder cancelled |
+| 5:01 pm | Nothing new; past the cut-off but the HOLD was received before it | No: state stays `late`, not `expired`; nothing to escalate |
 
 Each update recomputed 1 answer (only that room); a full reload gives the same result. Nothing is ever sent, signed or booked: the supplier message is a draft for a person to review, with no internal prices, limits or approvals.
 
@@ -68,7 +75,11 @@ Each update recomputed 1 answer (only that room); a full reload gives the same r
 
 Both scored 20/20. The gap grows as the machine gets slower.
 
-**Not measured:** CPU time separately from wall time, Python start-up, and the checker's own memory. Peak memory is similar for both approaches because the baseline still loads every record. The gain is in time.
+**Whole-process cross-check** (`/usr/bin/time -l python3 starter.py ...`, includes Python start-up): 0.03 s and 26 MiB at 1,000 people; 0.12 s and 56 MiB at 10,000.
+
+**Cost after one update:** ₹0. No model or paid service is called when answering.
+
+**Not measured:** CPU time separately from wall time, and the checker's own memory. Peak memory is similar for both approaches because the baseline still loads every record. The gain is in time.
 
 **Which records did we read again after a change?** Only the touched room's records: 59 at 1,000 people, 54 at 10,000. Every other answer comes from the cache, keyed by the room's version.
 

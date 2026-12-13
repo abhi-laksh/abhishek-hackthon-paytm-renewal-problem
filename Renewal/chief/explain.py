@@ -212,6 +212,40 @@ def rejected(store: Store, org: str, task: Row, ans: dict, now: datetime) -> Lis
                                                      ts(item[1]['at'])))
 
 
+CLAIM = re.compile(r'\b(pause\w*|approv\w*|clear\w*|done|booked|confirm\w*)\b', re.I)
+
+
+def chat_reason(chat: Row, task: Row, vp: Optional[str], instruction: Optional[str]) -> Optional[str]:
+    if chat.get('link') != task['id']:
+        return 'it is about another task (%s), not this one' % chat.get('link')
+    if chat.get('writer') != vp:
+        return 'written by staff %s, who is not the VP named in the room policy (%s)' % (chat.get('writer'), vp)
+    if chat['id'] != instruction:
+        return 'a later instruction from the VP replaces it'
+    return None
+
+
+def ignored_claims(store: Store, org: str, task: Row, ans: dict, now: datetime) -> List[Tuple[Row, str]]:
+    """Chat and mail that sound like a decision ("Approved", "Pause", "Done", "booked") but do not count."""
+    room, appr = task['room'], ans['approval'] or {}
+    policy = find(store, org, room, 'policy', appr.get('policy')) or {}
+    _, agr = agreement.decide(store, org, task, now)
+    found = []
+    for chat in store.room(org, room, 'chat'):
+        if visible(chat, now) and CLAIM.search(chat.get('text') or ''):
+            why = chat_reason(chat, task, policy.get('vp'), appr.get('instruction'))
+            if why:
+                if re.search(r'\b(approv|clear|done|booked|confirm)', chat.get('text') or '', re.I):
+                    why += '; besides, chat can never approve a price or book buses'
+                found.append((chat, why))
+    for mail in store.room(org, room, 'mail'):
+        sender = (mail.get('sender') or '').lower()
+        if visible(mail, now) and mail.get('delivery') == 'received' and CLAIM.search(mail.get('body') or '') \
+                and agr and sender != agr.sender:
+            found.append((mail, 'sent by %s, not the supplier address %s named in the agreement' % (sender, agr.sender)))
+    return sorted(found, key=lambda item: ts(item[0]['at']))
+
+
 # ---------- facts for wording (and for the AI) ----------
 
 def facts(store: Store, people: People, q: Row, task: Row, ans: dict) -> dict:
@@ -234,7 +268,8 @@ def facts(store: Store, people: People, q: Row, task: Row, ans: dict) -> dict:
         'price': price_facts(store, org, room, agr, prc),
         'approval': approval_facts(store, people, org, room, appr),
         'next': {'action': nxt['action'], 'reminder': nxt['reminder'], 'reminder_time': clock(nxt['ring'])
-                 if nxt['ring'] else None, 'reminder_ledger': nxt['ledger']},
+                 if nxt['ring'] else None, 'reminder_ledger': nxt['ledger'],
+                 'reminder_overdue': bool(nxt['ring'] and ts(nxt['ring']) < now)},
         'supplier_draft_prefix': ('HOLD %s / ' % agr['lot']) if nxt['action'] == 'request_hold' else None,
     }
 
