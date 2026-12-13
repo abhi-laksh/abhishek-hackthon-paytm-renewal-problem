@@ -194,6 +194,9 @@ def rejected(store: Store, org: str, task: Row, ans: dict, now: datetime) -> Lis
         if mail.get('delivery') == 'received':
             for doc_id in mail.get('files') or ():
                 doc = store.docs.get((org, doc_id))
+                if doc and (doc.get('room') != room or not visible(doc, now)
+                            or (doc.get('access_ends') and now >= ts(doc['access_ends']))):
+                    continue  # other-room, future or withdrawn material never enters the trace
                 why = quote_reasons(doc, mail, agr, now) if not doc or doc.get('kind') == 'quotation' else []
                 if why and doc:
                     found.append((6 - len(why), doc, 'quote in mail %s' % mail['id'], why))

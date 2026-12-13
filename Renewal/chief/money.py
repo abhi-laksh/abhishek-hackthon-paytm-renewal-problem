@@ -30,7 +30,7 @@ def total(text: str, *names: str, recurring: bool = True) -> int:
     """Sum the lines whose item matches a name: yearly if recurring, else the face amount."""
     result = 0
     for item, amount, term in lines(text):
-        if any(item == name or item.endswith(name) for name in names):
+        if item in names:
             result += yearly(amount, term) if recurring else amount
     return result
 

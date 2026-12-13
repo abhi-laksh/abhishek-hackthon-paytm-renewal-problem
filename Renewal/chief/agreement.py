@@ -42,7 +42,7 @@ def riders_in_effect(store: Store, org: str, room: str, parent: str, now: dateti
 
 def decide(store: Store, org: str, task: Row, now: datetime) -> Tuple[Optional[dict], Optional[Agreement]]:
     src = store.docs.get((org, task['source']))
-    if not src:
+    if not src or src.get('room') != task['room']:
         return None, None
     text = src.get('text') or ''
     lot, sender, desk = LOT.search(text), SENDER.search(text), DESK.search(text)

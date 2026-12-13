@@ -23,16 +23,16 @@ def decide(store: Store, org: str, task: Row, prc: Optional[Price], now: datetim
     if not policy:
         return None
     vp, finance = policy['vp'], policy['finance']
-    instruction = latest(store.room(org, room, 'chat'), now, lambda r: r['writer'] == vp and r['link'] == task['id'])
+    instruction = latest(store.room(org, room, 'chat'), now, lambda r: r.get('writer') == vp and r.get('link') == task['id'])
     over_limit = False
     vp_vote = fin_vote = None
     if prc:
         over_limit = prc.rate > policy['max_bps'] or prc.year_one > policy['year_one_limit']
         votes = store.room(org, room, 'signoffs')
         quote_id = prc.quote['id']
-        vp_vote = latest(votes, now, lambda r: r['by'] == vp and r['quote'] == quote_id)
-        fin_vote = latest(votes, now, lambda r: r['by'] == finance and r['quote'] == quote_id)
-    finance_ok = bool(fin_vote and fin_vote['decision'] == 'cleared')
+        vp_vote = latest(votes, now, lambda r: r.get('by') == vp and r.get('quote') == quote_id)
+        fin_vote = latest(votes, now, lambda r: r.get('by') == finance and r.get('quote') == quote_id)
+    finance_ok = bool(fin_vote and fin_vote.get('decision') == 'cleared')
     return {
         'instruction': instruction['id'] if instruction else None,
         'paused': bool(instruction and (instruction.get('text') or '').startswith(PAUSE)),
