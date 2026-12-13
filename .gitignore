@@ -1,0 +1,7 @@
+data/
+practice/data/
+tests/data/
+__pycache__/
+*.pyc
+.env
+my-*.jsonl
