@@ -35,7 +35,7 @@ def decide(store: Store, org: str, task: Row, prc: Optional[Price], now: datetim
     finance_ok = bool(fin_vote and fin_vote['decision'] == 'cleared')
     return {
         'instruction': instruction['id'] if instruction else None,
-        'paused': bool(instruction and instruction['text'].startswith(PAUSE)),
+        'paused': bool(instruction and (instruction.get('text') or '').startswith(PAUSE)),
         'policy': policy['id'],
         'vp': vp_vote['id'] if vp_vote else None,
         'finance': fin_vote['id'] if fin_vote else None,

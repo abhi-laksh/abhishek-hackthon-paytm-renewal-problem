@@ -30,27 +30,29 @@ def first_receipt(store: Store, org: str, task: Row, agr: Agreement, now: dateti
             continue
         if agr.cutoff and sent >= agr.cutoff:
             continue
-        if mail['to'].lower() != desk or not mail['body'].startswith(prefix):
+        if (mail.get('to') or '').lower() != desk or not (mail.get('body') or '').startswith(prefix):
             continue
-        person = store.staff_by_email.get((org, mail['sender'].lower()))
+        person = store.staff_by_email.get((org, (mail.get('sender') or '').lower()))
         then_owner, _ = owner_at(task, handoffs, sent)
         if person and (person['id'] == then_owner or person['role'] == LEAD_ROLE):
             return mail
     return None
 
 
-def state_of(receipt: Optional[Row], due: datetime, cutoff: Optional[datetime], now: datetime) -> str:
+def state_of(receipt: Optional[Row], due: Optional[datetime], cutoff: Optional[datetime], now: datetime) -> str:
+    """kept/late with a receipt; otherwise open through the due time, then overdue, then expired at cut-off.
+    A task with no promised time is never late or overdue."""
     if receipt:
-        return 'kept' if ts(receipt['at']) <= due else 'late'
+        return 'late' if due and ts(receipt['at']) > due else 'kept'
     if cutoff and now >= cutoff:
         return 'expired'
-    return 'overdue' if now > due else 'open'
+    return 'overdue' if due and now > due else 'open'
 
 
 def decide(store: Store, org: str, task: Row, agr: Agreement, now: datetime) -> dict:
     owner, hand = owner_at(task, store.room(org, task['room'], 'handoffs'), now)
     receipt = first_receipt(store, org, task, agr, now)
-    due = ts(task['due'])
+    due = ts(task.get('due'))
     return {
         'owner': owner,
         'handoff': hand['id'] if hand else None,

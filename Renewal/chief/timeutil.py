@@ -11,8 +11,13 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 @lru_cache(maxsize=None)
 def ts(value: Optional[str]) -> Optional[datetime]:
-    """Parse an ISO timestamp with its offset. Cached: the same strings repeat across questions."""
-    return datetime.fromisoformat(value) if value else None
+    """Parse an ISO timestamp with its offset. Cached: the same strings repeat across questions.
+    Accepts a trailing 'Z' (Python 3.9's parser does not) and treats a missing offset as India time."""
+    if not value:
+        return None
+    text = value[:-1] + '+00:00' if value.endswith('Z') else value
+    moment = datetime.fromisoformat(text)
+    return moment if moment.tzinfo else moment.replace(tzinfo=IST)
 
 
 def ist(moment: Optional[datetime]) -> Optional[str]:

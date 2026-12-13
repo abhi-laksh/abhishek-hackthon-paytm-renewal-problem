@@ -47,7 +47,7 @@ class Store:
             self.tasks[(row['org'], row['id'])] = row
         elif table == 'documents':
             self.docs[(row['org'], row['id'])] = row
-        elif table == 'staff':
+        elif table == 'staff' and row.get('email'):
             self.staff_by_email[(row['org'], row['email'].lower())] = row
         return True
 
