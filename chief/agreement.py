@@ -44,12 +44,12 @@ def decide(store: Store, org: str, task: Row, now: datetime) -> Tuple[Optional[d
     src = store.docs.get((org, task['source']))
     if not src:
         return None, None
-    text = src['text']
+    text = src.get('text') or ''
     lot, sender, desk = LOT.search(text), SENDER.search(text), DESK.search(text)
     riders = riders_in_effect(store, org, task['room'], src['id'], now)
     original = money.total(text, 'fleet')
-    current = original + sum(money.total(r['text'], 'standby vehicles') - money.total(r['text'], 'service credit')
-                             for r in riders)
+    current = original + sum(money.total(r.get('text') or '', 'standby vehicles')
+                             - money.total(r.get('text') or '', 'service credit') for r in riders)
     cutoff = ts(desk.group(2)) if desk else None
     result = {
         'source': src['id'],

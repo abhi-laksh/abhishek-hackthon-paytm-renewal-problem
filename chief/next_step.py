@@ -29,7 +29,8 @@ def decide(store: Store, org: str, task: Row, appr: Optional[dict], fup: dict, n
     if fup['receipt'] or fup['state'] == 'expired':
         ring, reminder = None, ('cancel' if live else 'none')
     else:
-        ring = ts(task['due']) - REMINDER_LEAD  # kept even when already past: surface it now
+        due = ts(task.get('due'))
+        ring = due - REMINDER_LEAD if due else None  # kept even when already past: surface it now
         if not live:
             reminder = 'create'
         elif live['owner'] == fup['owner'] and ts(live['due']) == ring:

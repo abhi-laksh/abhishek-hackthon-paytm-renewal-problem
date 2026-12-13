@@ -7,9 +7,10 @@ No model calls and no extra packages: every scored field is computed from the re
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
-from chief.engine import GROUPS, Chief
+from chief.engine import EMPTY, GROUPS, Chief
 from chief.store import Store
 
 TABLES = ['access', 'chat', 'documents', 'handoffs', 'mail', 'policy', 'reminders', 'signoffs', 'staff', 'tasks']
@@ -42,10 +43,22 @@ def main():
             print(name, sum(1 for _ in read(args.folder, name)))
         print("Output fields", "q", *GROUPS)
         return
+    missing = [name for name in TABLES + ["questions"] if not (args.folder / (name + ".jsonl")).is_file()]
+    if missing:
+        sys.exit("Missing input files in %s: %s" % (args.folder, ", ".join(n + ".jsonl" for n in missing)))
     context = prepare({name: list(read(args.folder, name)) for name in TABLES})
+    failed = 0
     for q in read(args.folder, "questions"):
-        result = answer(q, context)
+        try:
+            result = answer(q, context)
+        except Exception as error:  # one malformed record must not stop the other answers
+            failed += 1
+            print("WARNING question %s: %s: %s (answered with nulls)" % (q.get("id"), type(error).__name__, error),
+                  file=sys.stderr)
+            result = dict(EMPTY)
         print(json.dumps(dict(result, q=q["id"]), allow_nan=False))
+    if failed:
+        print("WARNING %d question(s) could not be answered; see messages above" % failed, file=sys.stderr)
 
 
 if __name__ == "__main__":
