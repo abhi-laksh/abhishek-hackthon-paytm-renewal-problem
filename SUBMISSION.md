@@ -4,24 +4,75 @@
 
 ## How to reproduce the result
 
-- Language, version, dependencies and setup command
-- One command that accepts a directory containing `questions.jsonl` and writes JSON Lines
-- Any external model, service or cost, if used
-- Included outputs for both sizes and the checker results
+- **Language:** Python 3.9 or later, standard library only. No packages, no setup command. Tested on Python 3.9.6 and 3.15.2.
+- **One command for any data folder:** `python3 starter.py <folder containing questions.jsonl> > answers.jsonl`
+- **External model or service:** none for the scored answers (cost ₹0). The optional demo (`python3 demo.py data/1000/renewal`) makes one Gemini call (`gemini-flash-lite-latest`) for wording if `GEMINI_API_KEY` is set: about 1,100 tokens per run. Code then checks that every number and record ID in the wording exists in the computed answer. Without a key it prints an error and uses template wording.
+- **Included outputs:** `pilot.jsonl` (1,000 people) and `rollout.jsonl` (10,000 people).
+  - `python3 check.py renewal 1000 pilot.jsonl`: 605/605 groups, 20.00/20, PASS
+  - `python3 check.py renewal 10000 rollout.jsonl`: 6,005/6,005 groups, 20.00/20, PASS
+- **Our own tests:** `python3 -m unittest discover -s tests -v`. 19 live-change cases on an invented room with hand-worked expected answers.
 
 ## One decision in plain English
 
-What did the person ask? Give your answer, the question ID and time, the supporting record IDs and one record you rejected. Explain why you rejected it. Show what changes when you replay a duplicate or receive an update. Keep private material out of the demo.
+**Question `x29e267e6f08b`, 4:12 pm.** Leena Das (procurement lead) asks: "Has anyone secured the buses with Kavya? What changed, and what should we do now?"
+
+**Answer:**
+- **The buses are not reserved.** No valid `HOLD PN-N12 / ` message has reached `pune.nights@copperleaf.example`. Arjun Mehta still owns the follow-up. It was promised by 3:30 pm, so it is overdue, and the supplier cut-off is 5:00 pm.
+- **The real increase is 10.00%, not the 8% in the supplier's letter.**
+  - Current yearly charge: ₹52,80,000. That is the signed fleet charge of ₹48,00,000 (agreement `xe0bab9171b00`) plus standby buses of ₹4,80,000 (signed rider `xf193cf1f065f`, in effect).
+  - Latest valid offer: quote `xd45d4a1e193d`, from letter `x644f190f879f`. It costs ₹58,08,000 a year: fleet plus the mandatory dispatch desk.
+  - Increase: ₹5,28,000, which is 1,000 basis points. Mobilisation of ₹1,20,000 is paid once, so year one is ₹59,28,000.
+- **Approvals:** the price is over the room policy (`xd08f8b22adbc`). Finance cleared it (`x31a1fa36f089`), but the VP voted "hold" (`x89062471f7b3`), so it is not cleared. Chat (`xec21a9c1ba3a`) cannot approve a price.
+- **Next step:** `request_hold`. Ask Arjun to send a capacity-only HOLD to the booking desk now, keeping price separate. Keep the existing reminder `x414554e45b39`, which rings at 3:15 pm.
+
+**Records we rejected, and why:**
+- **HOLD `x1a9f7e83fac9`** (3:27 pm) looks like the reservation, but it is a **draft** and was never delivered.
+- **Bounced HOLD `xae6c6cc6e6b2`:** a delivery failure has no effect.
+- **HOLD to `desk@copperleaf.example` (`x5b4e22c39057`):** that is the wrong desk.
+- **Quote `xafe475799c66`:** it came from the look-alike sender `copperleaf-freight.example`, not the supplier named in the agreement.
+
+**Duplicate:** replaying reminder record `x414554e45b39` twice is ignored (`Store.add` returns False). The room version and the answer are unchanged, and there is still exactly one reminder.
+
+**Updates (live test, the same task):**
+
+| Time | What changed | Leena still needs to act? |
+| --- | --- | --- |
+| 4:24 pm | Accepted handoff `x130512d1091d`: owner becomes Nisha Paul, reminder `replace` | Yes: request the hold |
+| 4:36 pm | New valid quote r3 `x35ec18e5b3f6`: increase drops to ₹2,16,000 (4.09%), within limits; old votes no longer apply | Yes: request the hold |
+| 4:43 pm | VP approved and Finance cleared r3 | Yes: review the price; the reservation is still open |
+| 4:48 pm | Delivered HOLD `x1621e74b446a` reaches the desk after the promised time | Reservation `closed` (late); reminder cancelled |
+
+Each update recomputed 1 answer (only that room); a full reload gives the same result. Nothing is ever sent, signed or booked: the supplier message is a draft for a person to review, with no internal prices, limits or approvals.
 
 ## Performance
 
-Name the machine and describe your baseline. Use the same questions and machine for all four runs. Measure the full run including input loading and output. State how you measured peak memory. Mark anything you did not measure.
+**Machine:** Apple M6, macOS 27.2.1, Python 3.15.2. Median of 5 runs, each in a fresh process (`python3 bench.py`).
+
+**Baseline:** the same decision code without our room index and without the answer cache. Every lookup scans the full table, and every question is recomputed. Its answers are identical to ours.
+
+**Measured:**
+- **Total seconds:** the full run, including loading input and writing output.
+- **Peak memory:** `resource.getrusage(...).ru_maxrss` of the run's process.
+- **Time after one update:** add one new mail record to one room, then answer all questions again.
 
 | People | Approach | Total seconds | Peak memory in MiB | Time after one update | Checker points |
 | ---: | --- | ---: | ---: | ---: | ---: |
-| 1,000 | Baseline | | | | /20 |
-| 1,000 | Entry | | | | /20 |
-| 10,000 | Baseline | | | | /20 |
-| 10,000 | Entry | | | | /20 |
+| 1,000 | Baseline | 0.017 | 28.7 | 10.0 ms (121 of 121 recomputed) | 20/20 |
+| 1,000 | Entry | 0.013 | 28.8 | 0.6 ms (6 of 121 recomputed) | 20/20 |
+| 10,000 | Baseline | 0.450 | 62.5 | 418.7 ms (1,201 of 1,201 recomputed) | 20/20 |
+| 10,000 | Entry | 0.099 | 64.2 | 2.9 ms (6 of 1,201 recomputed) | 20/20 |
 
-Which records did you have to read again after a change? What still fails or needs human judgement?
+**On a weaker machine:** the same benchmark in a Docker container limited to a quarter of a CPU core and 256 MB, on Python 3.13. At 10,000 people:
+- Baseline: 16.4 s for the full run and 15.4 s after one update.
+- Entry: 2.4 s for the full run and 95 ms after one update.
+
+Both scored 20/20. The gap grows as the machine gets slower.
+
+**Not measured:** CPU time separately from wall time, Python start-up, and the checker's own memory. Peak memory is similar for both approaches because the baseline still loads every record. The gain is in time.
+
+**Which records did we read again after a change?** Only the touched room's records: 59 at 1,000 people, 54 at 10,000. Every other answer comes from the cache, keyed by the room's version.
+
+**What still needs human judgement:**
+- **Whether to accept the higher price.** We only report the figures and approvals.
+- **What a "lead" means.** We count any staff member with the role `lead` in the same organisation as able to send the HOLD. A company with several leads per room might want this narrowed.
+- **The AI wording.** The code check blocks invented or leaked facts, but it does not guarantee completeness. The template wording is always available.
