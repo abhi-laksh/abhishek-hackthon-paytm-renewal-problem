@@ -11,7 +11,7 @@
   - `python3 check.py renewal 1000 pilot.jsonl`: 605/605 groups, 20.00/20, PASS
   - `python3 check.py renewal 10000 rollout.jsonl`: 6,005/6,005 groups, 20.00/20, PASS
 - **Our own tests:** `tests/test_live_changes.py`, 21 live-change cases with hand-worked expected answers. Their invented test room is kept out of this repository, so here `python3 -m unittest discover -s tests` reports the suite as skipped.
-- **Messy new data:** a broken JSON line or a record without org, id or room is skipped with a `WARNING` on stderr; the run continues. A record that arrives again with the same id but new content replaces the old copy; an exact replay is ignored.
+- **Messy new data:** a broken JSON line or a record without org, id or room is skipped with a `WARNING` on stderr; the run continues. A record that arrives again with the same id but new content replaces the old copy; an exact replay is ignored. A price line that cannot be read exactly (or a missing Fleet line) leaves the price null with a `WARNING`, never a guessed number; harmless rewording such as `.00` or `per month` reads correctly.
 
 ## One decision in plain English
 

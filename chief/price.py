@@ -12,6 +12,7 @@ from .store import Store
 from .timeutil import Row, ts, visible
 
 BASIS_POINTS = 10000
+PRICED_ITEMS = ('fleet', 'dispatch', 'mobilisation')
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,11 @@ def decide(store: Store, org: str, task: Row, agr: Agreement, now: datetime) -> 
         return None, None
     quote, letter = offer
     text = quote.get('text') or ''
+    issues = money.problems(text, PRICED_ITEMS, required=('fleet',))
+    if issues or agr.current is None:
+        if issues:
+            money.warn_once(quote['id'], issues)
+        return None, None  # never a guessed price: the price group stays empty, with a warning
     annual = money.total(text, 'fleet') + money.total(text, 'dispatch')
     year_one = annual + money.total(text, 'mobilisation', recurring=False)
     increase = annual - agr.current

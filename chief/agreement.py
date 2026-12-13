@@ -10,6 +10,7 @@ from . import money
 from .store import Store
 from .timeutil import Row, ist, ts, visible
 
+RIDER_ITEMS = ('standby vehicles', 'service credit')
 LOT = re.compile(r'Schedule\s+(\S+?)\.(?:\s|$)')
 SENDER = re.compile(r'Only offers from\s+(\S+?)\s+count')
 DESK = re.compile(r'Write to\s+(\S+?)\s+before\s+(\S+?)\s+to keep')
@@ -50,6 +51,12 @@ def decide(store: Store, org: str, task: Row, now: datetime) -> Tuple[Optional[d
     original = money.total(text, 'fleet')
     current = original + sum(money.total(r.get('text') or '', 'standby vehicles')
                              - money.total(r.get('text') or '', 'service credit') for r in riders)
+    issues = [(src['id'], money.problems(text, ('fleet',), required=('fleet',)))]
+    issues += [(r['id'], money.problems(r.get('text') or '', RIDER_ITEMS)) for r in riders]
+    for doc_id, found in issues:
+        if found:
+            money.warn_once(doc_id, found)
+            original = current = None  # never a guessed charge
     cutoff = ts(desk.group(2)) if desk else None
     result = {
         'source': src['id'],
