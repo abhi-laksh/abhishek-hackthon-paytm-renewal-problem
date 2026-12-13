@@ -9,7 +9,7 @@
 
 ## How measured
 
-- Machine: Apple M6, macOS 27.2.1. Python 3.15.2 (`/Users/lakshman/.local/bin/python3`).
+- Machine: Apple M6, macOS 27.2.1. Python 3.15.2.
 - Command: `python3 bench.py --sizes 1000 10000 --runs 5`. Each number is the **median of 5 run(s)**; every run is a fresh subprocess.
 - Questions: the kit's `data/<people>/renewal/questions.jsonl`, the same for both approaches.
 - **Total seconds**: wall time (`time.perf_counter`) inside the run, from before the solution's imports, through reading all input files, indexing, answering every question, to writing and closing the answers file. Python interpreter start-up (about 20 ms) is not included.

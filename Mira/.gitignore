@@ -1,0 +1,8 @@
+# Kit data is the organisers' material: copy it in locally, never commit it.
+data/
+practice/data/
+tests/data/
+__pycache__/
+*.pyc
+.env
+my-*.jsonl
