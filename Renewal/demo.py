@@ -376,9 +376,11 @@ def template_summary(f: dict) -> str:
     parts = ['Buses reserved: %s.' % ('yes, receipt %s' % res['receipt'] if res['secured']
                                       else 'no, follow-up is %s' % res['state'])]
     if prc:
-        parts.append('Real increase %s (%s) on %s; the supplier letter %s claims %s%%. One-off mobilisation %s.'
-                     % (prc['real_increase'], prc['real_increase_pct'], prc['current_annual'], prc['letter'],
-                        prc['supplier_claimed_pct'] or '?', prc['one_off_mobilisation']))
+        claim = ('; the supplier letter %s claims %s%%' % (prc['letter'], prc['supplier_claimed_pct'])
+                 if prc['supplier_claimed_pct'] else '')
+        parts.append('Real increase %s (%s) on %s%s. One-off mobilisation %s.'
+                     % (prc['real_increase'], prc['real_increase_pct'], prc['current_annual'], claim,
+                        prc['one_off_mobilisation']))
     if appr:
         parts.append('Finance %s, VP %s: price %s.' % (appr['finance_decision'] or 'no sign-off',
                      appr['vp_decision'] or 'no sign-off', 'cleared' if appr['price_cleared'] else 'not cleared'))
