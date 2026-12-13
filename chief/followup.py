@@ -26,7 +26,7 @@ def first_receipt(store: Store, org: str, task: Row, agr: Agreement, now: dateti
     created = ts(task['at'])
     for mail in sorted(store.room(org, room, 'mail'), key=lambda m: ts(m['at'])):
         sent = ts(mail['at'])
-        if mail['delivery'] != 'delivered' or sent > now or sent < created:
+        if mail.get('delivery') != 'delivered' or sent > now or sent < created:
             continue
         if agr.cutoff and sent >= agr.cutoff:
             continue
