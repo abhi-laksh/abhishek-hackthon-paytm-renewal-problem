@@ -30,6 +30,8 @@ from chief.money import round_half_away  # noqa: E402
 from chief.store import TABLES, Store  # noqa: E402
 
 BASE = Path(__file__).resolve().parent / 'data' / 'base'
+if not (BASE / 'questions.jsonl').is_file():
+    raise unittest.SkipTest('our synthetic test room (tests/data/base) is not included in this copy')
 ORG, ROOM, TASK = 'TW', 'room-ng1', 'task-ng1'
 LEAD = 'st-lead'
 SUPPLIER = 'ravi.supplier@bluegate.example'

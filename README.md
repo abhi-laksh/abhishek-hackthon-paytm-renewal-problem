@@ -19,7 +19,7 @@ Any other folder with the same files works the same way: `python3 starter.py <fo
 | --- | --- |
 | `python3 demo.py data/1000/renewal` | Leena at 4:12 pm with evidence, the live test to 5:01 pm, a duplicate replay, and the drafted next step. Uses Gemini for wording if `GEMINI_API_KEY` is set, then checks that wording in code. Prints a clear error and uses template wording if the key is missing. Add `--no-ai` to skip it. |
 | `python3 bench.py` | Baseline vs entry: total time, peak memory, time after one update, checker points. Results in `BENCHMARK.md`. |
-| `python3 -m unittest discover -s tests -v` | 21 synthetic cases for live changes: later quote, bounced HOLD, revoked access, handoff, pause, replayed duplicate, corrected record, malformed record. |
+| `python3 -m unittest discover -s tests -v` | 21 cases for live changes: later quote, bounced HOLD, revoked access, handoff, pause, replayed duplicate, corrected record, malformed record. They need our invented test room, which is not in this repository, so here they report skipped. |
 
 ## How it is built
 
