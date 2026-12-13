@@ -110,12 +110,12 @@ def capacity_terms(agr_text: str) -> Tuple[Optional[str], Optional[str], Optiona
 # ---------- price breakdown ----------
 
 def quote_lines(quote_text: str) -> List[Tuple[str, str, int, str]]:
-    """Each quote line as (item, how it is treated, yearly or face amount, term)."""
+    """Each quote line as (item, how it is treated, face amount as written, term)."""
     rows = []
     for raw, amount, term in money.lines(quote_text):
         item = raw.splitlines()[-1].strip()  # the line pattern can swallow the letter's preamble
         if any(item == n or item.endswith(n) for n in COUNTED):
-            rows.append((item, 'recurring, counted', money.yearly(amount, term), term))
+            rows.append((item, 'recurring, counted', amount, term))
         elif any(item == n or item.endswith(n) for n in ONE_OFF):
             rows.append((item, 'one-off, year one only', amount, term))
         else:
