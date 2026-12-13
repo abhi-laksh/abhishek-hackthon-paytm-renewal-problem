@@ -21,8 +21,8 @@ Replace `<KIT>` with the folder where you unzipped the organisers' kit.
 
 **macOS / Linux (Terminal)**
 ```sh
-git clone https://github.com/abhi-laksh/abhishek-hackthon-paytm-mira-problem.git
-cd abhishek-hackthon-paytm-mira-problem
+git clone https://github.com/abhi-laksh/abhishek-hackthon-paytm-renewal-problem.git
+cd abhishek-hackthon-paytm-renewal-problem/Mira
 cp -r <KIT>/Mira/data ./data
 cp -r <KIT>/Mira/practice/data ./practice/data     # only for the practice tracks
 python3 --version                                    # 3.9 or later
@@ -34,8 +34,8 @@ python3 check.py shuttle 10000 my-rollout.jsonl
 
 **Windows (Command Prompt, `cmd.exe`)**
 ```bat
-git clone https://github.com/abhi-laksh/abhishek-hackthon-paytm-mira-problem.git
-cd abhishek-hackthon-paytm-mira-problem
+git clone https://github.com/abhi-laksh/abhishek-hackthon-paytm-renewal-problem.git
+cd abhishek-hackthon-paytm-renewal-problem/Mira
 xcopy /E /I <KIT>\Mira\data data
 xcopy /E /I <KIT>\Mira\practice\data practice\data
 set PYTHONUTF8=1

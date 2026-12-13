@@ -446,7 +446,7 @@ def show_forget(ctx: Ctx, stops: List[Row]) -> List[str]:
 
 # ---------- section 5: duplicate and live change ----------
 
-def show_duplicate(ctx: Ctx, stops: List[Row]) -> None:
+def show_duplicate(ctx: Ctx, stops: List[Row]) -> Optional[Tuple[Row, List[dict]]]:
     section('5. Duplicate event, then one live change')
     store = Store.from_tables(ctx.tables)
     chief = Chief(store)
@@ -456,7 +456,7 @@ def show_duplicate(ctx: Ctx, stops: List[Row]) -> None:
     org, trip = q['org'], ans['passage'] and ans['passage']['trip']
     if not trip or not ans['decision']:
         print('  This rider has no gate decision; nothing to replay.')
-        return
+        return None
     row = dispatch_row(store, org, trip, ans['decision']['sheet'])
     key, computed = ('trip', org, trip), chief.computed
     version = store.version[key]
@@ -467,7 +467,7 @@ def show_duplicate(ctx: Ctx, stops: List[Row]) -> None:
     line('Trip version', '%d -> %d' % (version, store.version[key]))
     line('Recomputed', '%d of %d questions (all answers came from the cache)' % (chief.computed - computed, len(again)))
     line('Answers same', 'yes' if again == first else 'NO')
-    show_live_change(ctx, store, chief, stops, again)
+    return show_live_change(ctx, store, chief, stops, again)
 
 
 def live_record(store: Store, q: Row, ans: dict) -> Row:
@@ -482,7 +482,8 @@ def live_record(store: Store, q: Row, ans: dict) -> Row:
                 revision=max([r.get('revision') or 0 for r in marshals] + [0]) + 1)
 
 
-def show_live_change(ctx: Ctx, store: Store, chief: Chief, stops: List[Row], before: List[dict]) -> None:
+def show_live_change(ctx: Ctx, store: Store, chief: Chief, stops: List[Row],
+                     before: List[dict]) -> Tuple[Row, List[dict]]:
     q = stops[-1]
     ans = chief.answer(q)
     record = live_record(store, q, ans)
@@ -499,8 +500,13 @@ def show_live_change(ctx: Ctx, store: Store, chief: Chief, stops: List[Row], bef
     line('Answers changed', '%d (questions on that trip at or after %s)' % (changed, clock(record['at'])))
     line('%s at %s' % (ctx.name(q['org'], ans['identity']['staff']).split(' ')[0], clock(q['at'])),
          plain(ctx, q, chief.answer(q)))
+    return record, [chief.answer(x) for x in stops]
+
+
+def show_reload(ctx: Ctx, stops: List[Row], record: Row, live: List[dict]) -> None:
+    """Rebuild from the files plus the live record, after the live store is freed (one extra store at a time)."""
     reload = Chief(Store.from_tables(dict(ctx.tables, dispatch=ctx.tables['dispatch'] + [record])))
-    line('Full reload', 'same answers: %s' % ('yes' if all(reload.answer(x) == chief.answer(x) for x in stops) else 'NO'))
+    line('Full reload', 'same answers: %s' % ('yes' if all(reload.answer(x) == a for x, a in zip(stops, live)) else 'NO'))
 
 
 # ---------- section 6: drafts ----------
@@ -528,11 +534,22 @@ def show_drafts(ctx: Ctx, stops: List[Row], robin: Optional[Tuple[Row, dict]], a
 
 # ---------- main ----------
 
+SHARED_TEXT = 64  # strings shorter than this (keys, orgs, times, statuses, addresses) are stored once
+
+
+def compact(row: object) -> object:
+    """The same record with repeated strings shared, so 10,000 riders fit in a small container."""
+    if not isinstance(row, dict):
+        return row
+    return {sys.intern(k): sys.intern(v) if isinstance(v, str) and len(v) < SHARED_TEXT else v
+            for k, v in row.items()}
+
+
 def load(folder: Path) -> Dict[str, List[Row]]:
     missing = [n for n in TABLES + ['questions'] if not (folder / (n + '.jsonl')).is_file()]
     if missing:
         sys.exit('Missing input files in %s: %s' % (folder, ', '.join(n + '.jsonl' for n in missing)))
-    return {name: list(read(folder, name)) for name in TABLES + ['questions']}
+    return {name: [compact(row) for row in read(folder, name)] for name in TABLES + ['questions']}
 
 
 def run(args: argparse.Namespace) -> List[str]:
@@ -546,7 +563,9 @@ def run(args: argparse.Namespace) -> List[str]:
     show_mistake(ctx, stops[-1], ctx.chief.answer(stops[-1]))
     robin = show_robin(ctx, stops, (args.rider_name, args.rider_route, args.at))
     secrets = show_forget(ctx, stops)
-    show_duplicate(ctx, stops)
+    live = show_duplicate(ctx, stops)
+    if live:
+        show_reload(ctx, stops, *live)
     show_drafts(ctx, stops, robin, args.at)
     return secrets
 

@@ -22,7 +22,7 @@ Replace `<KIT>` with the folder where you unzipped the organisers' kit.
 **macOS / Linux (Terminal)**
 ```sh
 git clone https://github.com/abhi-laksh/abhishek-hackthon-paytm-renewal-problem.git
-cd abhishek-hackthon-paytm-renewal-problem
+cd abhishek-hackthon-paytm-renewal-problem/Renewal
 cp -r <KIT>/Renewal/data ./data
 python3 --version                                    # 3.9 or later
 python3 starter.py data/1000/renewal > my-pilot.jsonl
@@ -34,7 +34,7 @@ python3 check.py renewal 10000 my-rollout.jsonl
 **Windows (Command Prompt, `cmd.exe`)**
 ```bat
 git clone https://github.com/abhi-laksh/abhishek-hackthon-paytm-renewal-problem.git
-cd abhishek-hackthon-paytm-renewal-problem
+cd abhishek-hackthon-paytm-renewal-problem/Renewal
 xcopy /E /I <KIT>\Renewal\data data
 set PYTHONUTF8=1
 py --version
