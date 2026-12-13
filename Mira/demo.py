@@ -182,7 +182,7 @@ def flatten(ans: dict) -> Dict[str, object]:
 
 
 def shown(value: object) -> str:
-    return 'none' if value is None else str(value)
+    return 'null' if value is None else str(value)
 
 
 def show_change(ctx: Ctx, q: Row, prev: Tuple[Row, dict], ans: dict) -> None:
