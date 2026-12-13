@@ -5,7 +5,7 @@ import re
 from fractions import Fraction
 from typing import List, Tuple
 
-LINE = re.compile(r'^\s*(?P<item>[^|]+?)\s*\|\s*INR\s*(?P<amount>[\d,]+)\s*\|\s*(?P<term>\w+)', re.M)
+LINE = re.compile(r'^[ \t]*(?P<item>[^|\n]+?)[ \t]*\|[ \t]*INR[ \t]*(?P<amount>[\d,]+)[ \t]*\|[ \t]*(?P<term>\w+)', re.M)
 MONTHS_PER_YEAR = 12
 MONTHLY = ('month', 'monthly')
 YEARLY = ('year', 'yearly', 'annual')
