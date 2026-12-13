@@ -1,0 +1,18 @@
+980 people | 196 opened the app | 49 fail first (retry after 2000 ms) | 24 workers
+1029 attempts | 980 full (100.0%) | 0 basic | p95 48000 ms | last 50400 ms
+
+  0- 30s  full   580  basic     0  #############################
+ 30- 60s  full   400  basic     0  ####################
+ 60- 90s  full     0  basic     0  
+ 90-120s  full     0  basic     0  
+120-150s  full     0  basic     0  
+150-180s  full     0  basic     0  
+180-210s  full     0  basic     0  
+210-240s  full     0  basic     0  
+240-270s  full     0  basic     0  
+270-300s  full     0  basic     0  
+
+U00459 (scheduled only, route R010):
+  worker 20   10000- 10400 ms  failed, nothing sent
+  worker 16   48800- 50000 ms  full sent
+  Brief: Route R010: board at gate 11. Dispatch has cleared this gate for your route; this is the gate on record for this morning.
