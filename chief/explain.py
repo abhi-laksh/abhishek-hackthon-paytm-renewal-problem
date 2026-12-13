@@ -212,7 +212,7 @@ def rejected(store: Store, org: str, task: Row, ans: dict, now: datetime) -> Lis
                                                      ts(item[1]['at'])))
 
 
-CLAIM = re.compile(r'\b(pause\w*|approv\w*|clear\w*|done|booked|confirm\w*)\b', re.I)
+DECISION_WORDS = re.compile(r'\b(pause\w*|approv\w*|clear\w*|done|booked|confirm\w*)\b', re.I)
 
 
 def chat_reason(chat: Row, task: Row, vp: Optional[str], instruction: Optional[str]) -> Optional[str]:
@@ -232,7 +232,7 @@ def ignored_claims(store: Store, org: str, task: Row, ans: dict, now: datetime) 
     _, agr = agreement.decide(store, org, task, now)
     found = []
     for chat in store.room(org, room, 'chat'):
-        if visible(chat, now) and CLAIM.search(chat.get('text') or ''):
+        if visible(chat, now) and DECISION_WORDS.search(chat.get('text') or ''):
             why = chat_reason(chat, task, policy.get('vp'), appr.get('instruction'))
             if why:
                 if re.search(r'\b(approv|clear|done|booked|confirm)', chat.get('text') or '', re.I):
@@ -240,7 +240,7 @@ def ignored_claims(store: Store, org: str, task: Row, ans: dict, now: datetime) 
                 found.append((chat, why))
     for mail in store.room(org, room, 'mail'):
         sender = (mail.get('sender') or '').lower()
-        if visible(mail, now) and mail.get('delivery') == 'received' and CLAIM.search(mail.get('body') or '') \
+        if visible(mail, now) and mail.get('delivery') == 'received' and DECISION_WORDS.search(mail.get('body') or '') \
                 and agr and sender != agr.sender:
             found.append((mail, 'sent by %s, not the supplier address %s named in the agreement' % (sender, agr.sender)))
     return sorted(found, key=lambda item: ts(item[0]['at']))
