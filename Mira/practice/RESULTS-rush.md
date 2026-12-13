@@ -47,7 +47,7 @@ Capacity bound for full briefs = (workers x 300,000 - 400 x fail_first - 250 x p
 - **Who gets the spare full briefs.** Hold (null gate) users first, because the explanation matters most when there is no gate to give; ties by user ID only for a stable order.
 - **Visible trade-off: full share vs p95.** Packing to the 300 s edge maximises full briefs but pushes p95 to about 295 s. The baseline finishes everyone by 188 s (p95 183 s) but gives only 20% full.
 - **One message per person.** Each user is one job; repeated schedule triggers collapse into it. Failed attempts carry `gate: null` and send nothing; exactly one success follows.
-- **Bad input** (malformed JSON or job rows) is skipped with a warning on stderr; if open users cannot all get full by 120 s, `schedule` raises a clear error instead of writing a failing plan.
+- **Bad input** (malformed JSON or job rows) is skipped with a warning on stderr; if open users cannot all get full by 120 s, it prints a warning with the count and still writes the best schedule.
 
 ## If inputs doubled overnight
 
