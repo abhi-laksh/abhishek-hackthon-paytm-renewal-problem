@@ -18,9 +18,13 @@ TABLES = ['access', 'chat', 'documents', 'handoffs', 'mail', 'policy', 'reminder
 
 def read(folder, name):
     with (folder / (name + ".jsonl")).open(encoding="utf-8") as records:
-        for line in records:
-            if line.strip():
+        for number, line in enumerate(records, 1):
+            if not line.strip():
+                continue
+            try:
                 yield json.loads(line)
+            except ValueError as error:
+                print("WARNING %s.jsonl line %d skipped: %s" % (name, number, error), file=sys.stderr)
 
 
 def prepare(tables):

@@ -13,6 +13,8 @@ Hand arithmetic for the base room (org TW, task task-ng1, lot NG-D7):
              year one 3,120,000 + Mobilisation 50,000                      = 3,170,000
   task due 2026-12-14T09:30+00:00 = 15:00 India time, so the reminder rings at 14:45.
 """
+import contextlib
+import io
 import json
 import sys
 import unittest
@@ -297,6 +299,24 @@ class LiveChangeTest(unittest.TestCase):
         self.add('chat', chat('chat-n', '2026-12-14T12:10+05:30', 'st-owner', 'Checking in.'))
         self.chief.answer(q)
         self.assertEqual(self.chief.computed, computed + 1)
+
+    def test_corrected_record_replaces_the_old_copy(self):
+        # Same id, new content: the bounced HOLD is corrected to delivered, so it becomes the receipt.
+        q = question('2026-12-14T14:30+05:30')
+        self.add('mail', hold('mail-fix', '2026-12-14T14:00+05:30', delivery='bounced'))
+        self.assertIsNone(self.chief.answer(q)['followup']['receipt'])
+        self.add('mail', hold('mail-fix', '2026-12-14T14:00+05:30'))
+        self.assertEqual(self.chief.answer(q)['followup']['receipt'], 'mail-fix')
+        self.assertEqual([m['id'] for m in self.store.room(ORG, ROOM, 'mail')].count('mail-fix'), 1)
+
+    def test_malformed_record_is_skipped_not_fatal(self):
+        q = question('2026-12-14T12:30+05:30')
+        first = self.chief.answer(q)
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertFalse(self.store.add('mail', {'id': 'no-org-or-room'}))
+        self.assertIn('WARNING', err.getvalue())
+        self.assertEqual(self.store.skipped, 1)
+        self.assertEqual(self.chief.answer(q), first)
 
     # --- cut-off -------------------------------------------------------------------------------
 
