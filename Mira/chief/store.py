@@ -66,7 +66,8 @@ class Store:
         """Apply one record. Returns False for a malformed record or an exact replay."""
         if not self._valid(table, row):
             self.skipped += 1
-            print('WARNING skipped a malformed %s record: %.100r' % (table, row), file=sys.stderr)
+            record_id = row.get('id') if isinstance(row, dict) else None
+            print('WARNING skipped a malformed %s record (id %s)' % (table, record_id), file=sys.stderr)
             return False
         seen_key = (table, row['org'], row['id'])
         old = self._seen.get(seen_key)

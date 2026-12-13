@@ -166,7 +166,8 @@ def schedule(folder: Path, workers: int = 24, max_rest_full: Optional[int] = Non
     open_rows, heap, open_ends = run_group([(0, w) for w in range(workers)], [(j, 'full') for j in open_jobs])
     missed = [u for u, end in open_ends.items() if end > OPEN_DEADLINE_MS]
     if missed:
-        raise ValueError('%d open users miss the %d ms full target, e.g. %s' % (len(missed), OPEN_DEADLINE_MS, missed[0]))
+        warn('%d open users miss the %d ms full target (e.g. %s): not enough workers; writing the best schedule anyway'
+             % (len(missed), OPEN_DEADLINE_MS, missed[0]))
     rest_rows, rest_ends, rest_full = plan_rest(heap, rest, max_rest_full)
     rows = sorted(open_rows + rest_rows, key=lambda r: (r['start_ms'], r['worker']))
     return {'rows': rows, 'jobs': jobs, 'opens': opens, 'ends': {**open_ends, **rest_ends},

@@ -49,4 +49,4 @@ In rush, packing as many full briefs as possible pushes the simulated p95 to abo
 ## If the inputs doubled overnight
 
 - **people, memory, context:** per-lookup work stays flat, because each lookup reads one route (about 50 rows). Loading grows in line with the files.
-- **rush:** 24 workers could no longer give every open user a full brief by 120 s (about 40 workers would be needed). `rush.py` stops with a clear error rather than writing a plan that breaks the target. The fix is more workers, or basic briefs for some open users, which is a decision for the transport team.
+- **rush:** 24 workers could no longer give every open user a full brief by 120 s (about 40 workers would be needed). `rush.py` prints a clear warning naming how many open users miss the target, and still writes the best schedule it can. The fix is more workers, or basic briefs for some open users, which is a decision for the transport team.

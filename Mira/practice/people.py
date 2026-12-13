@@ -61,6 +61,7 @@ def decide(query: dict, eligible: List[dict]) -> dict:
         hits = [row['id'] for row in eligible if row['id'] == query['caller']]
     else:
         hits = [row['id'] for row in eligible if normalise_name(row['name']) == wanted]
+    hits = sorted(set(hits))  # a replayed row is still one person
     if len(hits) == 1:
         return {'q': query['q'], 'action': 'match', 'user': hits[0]}
     return {'q': query['q'], 'action': 'ask' if hits else 'none', 'user': None}

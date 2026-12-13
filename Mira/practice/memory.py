@@ -63,9 +63,12 @@ def pick_sources(facts: Iterable[dict], query: dict) -> Tuple[dict, ...]:
     for fact in facts:
         if fact['field'] not in FIELDS or not in_plan(fact, query) or suppressed_at(fact, query['at']):
             continue
-        if fact['field'] in chosen:
-            raise ValueError('%s: two applicable %s facts (%s, %s)'
-                             % (query['q'], fact['field'], chosen[fact['field']]['id'], fact['id']))
+        other = chosen.get(fact['field'])
+        if other is not None:
+            print('WARNING %s: two applicable %s facts (%s, %s); keeping the later start'
+                  % (query['q'], fact['field'], other['id'], fact['id']), file=sys.stderr)
+            if (other['start'], other['id']) > (fact['start'], fact['id']):
+                continue
         chosen[fact['field']] = fact
     return tuple(chosen[field] for field in FIELDS if field in chosen)
 

@@ -96,8 +96,10 @@ def answer(query: dict, visible: List[dict]) -> dict:
     budget = query.get('budget', DEFAULT_BUDGET)
     spent = sum(b['cost'] for b in citations)
     if spent > budget:
-        raise ValueError('%s: cited records alone cost %d > budget %d' % (query['q'], spent, budget))
-    agreed = docs is not None and board is not None and docs['gate'] == board['gate']
+        print('WARNING %s: cited records alone cost %d > budget %d; sending citations only'
+              % (query['q'], spent, budget), file=sys.stderr)
+    agreed = (docs is not None and board is not None and docs['gate'] is not None
+              and docs['gate'] == board['gate'])
     if not agreed:
         return row(query, 'hold', None, citations, [])
     extras = pack_guides(cheapest_guide_per_topic(visible, docs['gate']), budget - spent)
