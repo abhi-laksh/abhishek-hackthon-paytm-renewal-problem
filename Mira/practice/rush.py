@@ -49,7 +49,7 @@ class Attempt(NamedTuple):
 # ---------- loading ----------
 
 def read_jsonl(path: Path) -> Iterable[dict]:
-    with path.open(encoding='utf-8') as handle:
+    with path.open(encoding='utf-8-sig') as handle:
         for number, line in enumerate(handle, 1):
             if not line.strip():
                 continue

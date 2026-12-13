@@ -17,7 +17,7 @@ TABLES = ['access', 'chat', 'documents', 'handoffs', 'mail', 'policy', 'reminder
 
 
 def read(folder, name):
-    with (folder / (name + ".jsonl")).open(encoding="utf-8") as records:
+    with (folder / (name + ".jsonl")).open(encoding="utf-8-sig") as records:
         for number, line in enumerate(records, 1):
             if not line.strip():
                 continue

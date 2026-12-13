@@ -29,7 +29,7 @@ Key = Tuple[str, str, str]
 
 def read_jsonl(path: Path) -> Iterator[dict]:
     """Yield one dict per non-blank line; fail loudly with the line number on bad JSON."""
-    with path.open(encoding='utf-8') as handle:
+    with path.open(encoding='utf-8-sig') as handle:
         for number, line in enumerate(handle, 1):
             if not line.strip():
                 continue

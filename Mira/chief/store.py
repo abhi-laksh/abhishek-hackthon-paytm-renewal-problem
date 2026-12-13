@@ -4,13 +4,16 @@ Indexes (always restricted by organisation, because another organisation may reu
   aliases by (org, lower-case address) and by (org, staff); mail by (org, lower-case recipient);
   staff and notes by (org, staff); dispatch by (org, trip).
 
-`add` applies one live record: an exact replay is ignored, a corrected record (same id, new
-content) replaces the old one, a malformed record is skipped with a warning. Each record bumps a
+`add` applies one live record: an exact replay is ignored, a malformed record is skipped with a
+warning. Two different copies of one id are reported, and the winner never depends on arrival order:
+the higher revision, then the later time, then a fixed tie-break on the content. A forget is sticky:
+once any copy of a note says it was forgotten, no other copy can bring it back. Each record bumps a
 version for the keys it touches ('addr', 'staff' or 'trip'), so the engine recomputes only the
 answers that read those keys.
 """
 from __future__ import annotations
 
+import json
 import sys
 from collections import defaultdict
 from typing import DefaultDict, Dict, Iterable, List, Mapping, Optional, Tuple
@@ -67,16 +70,20 @@ class Store:
         if not self._valid(table, row):
             self.skipped += 1
             record_id = row.get('id') if isinstance(row, dict) else None
-            print('WARNING skipped a malformed %s record (id %s)' % (table, record_id), file=sys.stderr)
+            print('WARNING skipped a malformed %s record (id %s)%s'
+                  % (table, record_id, problem(table, row)), file=sys.stderr)
             return False
         seen_key = (table, row['org'], row['id'])
         old = self._seen.get(seen_key)
         if old == row:
             self.replays += 1
             return False  # exact replay: nothing changes, nothing is recomputed
-        self._seen[seen_key] = row
-        if old is not None:  # a correction: the new content replaces the old copy
+        if old is not None:
+            row = resolve(table, old, row)
+            if row == old:
+                return False  # the stored copy still wins: nothing changes
             self._place(table, old, remove=True)
+        self._seen[seen_key] = row
         self._place(table, row, remove=False)
         return True
 
@@ -97,7 +104,7 @@ class Store:
             return False
         if table == 'dispatch' and not isinstance(row.get('revision', 0), int):
             return False
-        return all(_parses(row.get(field)) for field in TIMES.get(table, ()))
+        return not bad_times(table, row)
 
     def _place(self, table: str, row: Row, remove: bool) -> None:
         for key in keys_of(table, row):
@@ -121,3 +128,43 @@ def _parses(value: object) -> bool:
         return True
     except (TypeError, ValueError):
         return False
+
+
+def bad_times(table: str, row: Row) -> List[str]:
+    return [field for field in TIMES.get(table, ()) if not _parses(row.get(field))]
+
+
+def problem(table: str, row: object) -> str:
+    """Which field made a record malformed, for the warning (never the record's content)."""
+    if not isinstance(row, dict) or table not in REQUIRED:
+        return ': not a record object'
+    missing = [f for f in REQUIRED[table] if not (isinstance(row.get(f), str) and row[f])]
+    if missing:
+        return ': missing or empty ' + ', '.join(missing)
+    if table == 'staff' and not isinstance(row.get('active'), bool):
+        return ': active is not true/false'
+    if table == 'dispatch' and not isinstance(row.get('revision', 0), int):
+        return ': revision is not a whole number'
+    return ': unreadable time in ' + ', '.join(bad_times(table, row))
+
+
+def _rank(row: Row) -> Tuple[int, float, str]:
+    """Order-independent preference between two copies of one id."""
+    times = [ts(row[f]) for f in ('at', 'received', 'sent', 'start') if row.get(f)]
+    revision = row.get('revision') if isinstance(row.get('revision'), int) else 0
+    return revision, max(times).timestamp() if times else 0.0, json.dumps(row, sort_keys=True)
+
+
+def resolve(table: str, old: Row, new: Row) -> Row:
+    """Pick between two different copies of one id, and keep any forget that either copy carries."""
+    winner = picked = max(old, new, key=_rank)
+    if table == 'notes':
+        forgets = [r['forgot'] for r in (old, new) if r.get('forgot')]
+        if forgets:
+            earliest = min(forgets, key=ts)
+            if winner.get('forgot') != earliest:
+                winner = dict(winner, forgot=earliest)
+    print('WARNING %s record %s arrived twice with different content; kept the %s copy%s'
+          % (table, new['id'], 'stored' if picked is old else 'new',
+             ' and its earliest forget' if table == 'notes' and winner.get('forgot') else ''), file=sys.stderr)
+    return winner

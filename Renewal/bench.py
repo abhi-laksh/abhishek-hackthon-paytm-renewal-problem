@@ -218,6 +218,9 @@ def notes(rows, runs):
 def report(rows, runs):
     text = '\n'.join(['# Benchmark: renewal entry vs naive baseline', ''] + table(rows) + notes(rows, runs))
     print(text)
+    if sorted({row['size'] for row in rows}) != [1000, 10000]:
+        print('\nPartial run (not both sizes): printed only; the committed BENCHMARK.md was left unchanged.')
+        return
     (HERE / 'BENCHMARK.md').write_text(text + '\n', encoding='utf-8')
     print('\nWrote %s' % (HERE / 'BENCHMARK.md'))
 

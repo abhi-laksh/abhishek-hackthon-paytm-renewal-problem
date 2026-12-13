@@ -181,6 +181,10 @@ def flatten(ans: dict) -> Dict[str, object]:
     return flat
 
 
+def shown(value: object) -> str:
+    return 'none' if value is None else str(value)
+
+
 def show_change(ctx: Ctx, q: Row, prev: Tuple[Row, dict], ans: dict) -> None:
     before, after = flatten(prev[1]), flatten(ans)
     staff = ans['identity'] and ans['identity']['staff']
@@ -191,7 +195,7 @@ def show_change(ctx: Ctx, q: Row, prev: Tuple[Row, dict], ans: dict) -> None:
         print('    %-5s %s' % (clock(moment), text))
     changed = [k for k in list(after) + [k for k in before if k not in after] if before.get(k) != after.get(k)]
     for key in changed:
-        print('    answer %-16s %s -> %s' % (key, before.get(key), after.get(key)))
+        print('    answer %-16s %s -> %s' % (key, shown(before.get(key)), shown(after.get(key))))
     if not events and not changed:
         print('    nothing new about her; same answer')
 
@@ -232,6 +236,13 @@ def mail_verdict(ctx: Ctx, org: str, staff: str, mail: Row, now: datetime) -> Tu
     if sender != passage.TICKET_SENDER:
         quoted = ' (the pass line is only a quoted reply)' if re.search(r'^>.*Pass [0-9]+', body, re.M) else ''
         return False, 'sent by %s, not the ticket desk%s' % (sender, quoted)
+    # Ownership comes before anything read from the mail, so another rider's pass is never described.
+    owners = identity.alias_rows(ctx.store, org, mail['to'], ts(mail['sent']))
+    if len(owners) != 1:
+        return False, 'at send time (%s) %s had %d active owners' % (clock(mail['sent']), mail['to'], len(owners))
+    if owners[0]['staff'] != staff:
+        return False, 'at send time (%s) %s belonged to %s (alias row %s), not to her' % (
+            clock(mail['sent']), mail['to'].lower(), ctx.name(org, owners[0]['staff']), owners[0]['id'])
     if ts(mail['sent']) > now:
         return False, 'sent at %s, after the question' % clock(mail['sent'])
     if ts(mail['received']) > now:
@@ -241,13 +252,12 @@ def mail_verdict(ctx: Ctx, org: str, staff: str, mail: Row, now: datetime) -> Tu
         return False, 'first line is not a "Pass N | ..." line'
     if parsed[2] != ist_day(now):
         return False, 'the pass is for %s, not today' % parsed[2]
-    owners = identity.alias_rows(ctx.store, org, mail['to'], ts(mail['sent']))
-    if len(owners) != 1:
-        return False, 'at send time (%s) %s had %d active owners' % (clock(mail['sent']), mail['to'], len(owners))
-    if owners[0]['staff'] != staff:
-        return False, 'at send time (%s) %s belonged to %s (alias row %s), not to her' % (
-            clock(mail['sent']), mail['to'].lower(), ctx.name(org, owners[0]['staff']), owners[0]['id'])
     return True, 'valid ticket-desk pass (Pass %d)' % parsed[0]
+
+
+def held_by(ctx: Ctx, org: str, staff: str, mail: Row) -> bool:
+    owners = identity.alias_rows(ctx.store, org, mail['to'], ts(mail['sent']))
+    return len(owners) == 1 and owners[0]['staff'] == staff
 
 
 def mentioned_pass(mail: Row) -> int:
@@ -264,7 +274,8 @@ def show_mail_rejections(ctx: Ctx, q: Row, ans: dict) -> List[Tuple]:
             ok, why = mail_verdict(ctx, org, staff, mail, now)
             if ok and mail['id'] != chosen:
                 ok, why = False, why + ', but a higher pass or later send wins (mail %s)' % chosen
-            rows.append((mail['id'] == chosen, mentioned_pass(mail), mail, why))
+            number = mentioned_pass(mail) if held_by(ctx, org, staff, mail) else 0  # never show another rider's pass
+            rows.append((mail['id'] == chosen, number, mail, why))
     rows.sort(key=lambda r: (not r[0], -r[1]))
     mine = set(passage.addresses(ctx.store, org, staff))
     elsewhere = sorted({m['org'] for m in ctx.tables['mail'] if m['org'] != org and m['to'].lower() in mine})

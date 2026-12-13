@@ -17,7 +17,7 @@ TABLES = ['aliases', 'dispatch', 'mail', 'notes', 'staff']
 
 
 def read(folder, name):
-    with (folder / (name + ".jsonl")).open(encoding="utf-8") as records:
+    with (folder / (name + ".jsonl")).open(encoding="utf-8-sig") as records:
         for number, line in enumerate(records, 1):
             if not line.strip():
                 continue
@@ -29,7 +29,10 @@ def read(folder, name):
 
 def prepare(tables):
     """Index the records by organisation and address, rider or trip. Each run uses one company size."""
-    return Chief(Store.from_tables(tables))
+    store = Store.from_tables(tables)
+    if store.replays:
+        print("INFO %d exact duplicate records ignored" % store.replays, file=sys.stderr)
+    return Chief(store)
 
 
 def answer(question, context):

@@ -44,7 +44,9 @@ PASS
 ### 4. New data
 Any folder with the same 6 files works: `python3 starter.py <folder> > answers.jsonl`.
 - A broken line, a missing field or an unreadable time is skipped with a `WARNING` on stderr; the run continues.
-- An exact replay is ignored; a corrected record (same id, new content) replaces the old one.
+- An exact replay is ignored (the run prints how many). Two different copies of one id give a `WARNING`, and the winner never depends on line order: higher revision, then later time, then a fixed tie-break.
+- A forget is sticky: once any copy of a note says it was forgotten, no other copy can bring it back.
+- Files saved with a byte-order mark (Excel, Windows tools) read normally.
 - A missing folder or file stops at once with `Missing input files in <folder>: ...`.
 
 ### 5. Practice tracks (optional)
@@ -103,7 +105,7 @@ Do not install packages and do not edit check.py or the data.
 | File | Role |
 | --- | --- |
 | `starter.py` | The kit's starter with `prepare()` and `answer()` filled in. A bad line or a failing question gives a warning and nulls for that question; the run never stops. |
-| `chief/store.py` | Loads records once, indexed by organisation and address, staff member or trip. Ignores an exact replay, applies a corrected record, skips a malformed one with a warning. |
+| `chief/store.py` | Loads records once, indexed by organisation and address, staff member or trip. Ignores an exact replay; resolves two copies of one id by revision and time, never by line order, with a warning; keeps a forget once seen; skips a malformed record with a warning naming the field. |
 | `chief/engine.py` | Runs the four decisions. Each cached answer remembers the versions of the keys it read, so a live record recomputes only the questions that touched it. |
 | `chief/identity.py` | The login must match exactly one active alias at that instant (case-insensitive, start inclusive, end exclusive). Otherwise everything is null. |
 | `chief/passage.py` | Only ticket-desk mail, sent and received by question time, addressed to this same person at the time it was sent. Highest pass number wins. A cancellation keeps the proof with no trip. |
