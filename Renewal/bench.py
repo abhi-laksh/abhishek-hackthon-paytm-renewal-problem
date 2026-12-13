@@ -182,7 +182,7 @@ def notes(rows, runs):
         '',
         '## How measured',
         '',
-        '- Machine: %s. Python %s (`%s`).' % (machine(), platform.python_version(), sys.executable),
+        '- Machine: %s. Python %s.' % (machine(), platform.python_version()),
         '- Command: `python3 bench.py --sizes %s --runs %d`. Each number is the **median of %d run(s)**; '
         'every run is a fresh subprocess.' % (' '.join(str(r['size']) for r in entry), runs, runs),
         '- Questions: the kit\'s `data/<people>/renewal/questions.jsonl`, the same for both approaches.',

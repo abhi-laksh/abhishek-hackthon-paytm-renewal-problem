@@ -192,7 +192,7 @@ def notes(rows, runs):
         '',
         '## How measured',
         '',
-        '- Machine: %s. Python %s (`%s`).' % (machine(), platform.python_version(), sys.executable),
+        '- Machine: %s. Python %s.' % (machine(), platform.python_version()),
         '- Command: `python3 bench.py --sizes %s --runs %d`. Each number is the **median of %d runs**; every run '
         'is a fresh subprocess.%s' % (' '.join(str(r['size']) for r in entry), runs, runs,
                                       (' Run once because one run took over %d s: %s.' % (SLOW_RUN_S, ', '.join(single)))

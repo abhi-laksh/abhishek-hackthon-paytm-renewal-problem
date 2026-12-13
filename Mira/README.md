@@ -5,31 +5,58 @@ Chief answers each rider separately, from the records visible at the question's 
 ## Setup and run, step by step
 
 ### 1. What you need
-- **Python 3.9 or later.** Check with `python3 --version`. On Windows use `py` instead of `python3`.
-- **Nothing else:** no `pip install`, no virtual environment, no database, no internet, no API key. No AI is used anywhere.
-- **The kit's data**, from the organisers' zip:
-  - `Mira/data` (holds `1000/shuttle/` and `10000/shuttle/`) for the main challenge;
-  - `Mira/practice/data` (holds `1000/` and `10000/`) for the optional practice tracks.
+| | Version | Notes |
+| --- | --- | --- |
+| Python | **3.9 or later** | Tested on 3.9.6 (macOS), 3.13.18 (Linux, Docker `python:3.13-slim`) and 3.15.2 (macOS). Standard library only. |
+| Git | any | Only to clone; a ZIP download from GitHub works too. |
+| Packages, database, internet, API key | **none** | No `pip install`. No database: records are indexed in memory for the run. |
+| Docker (optional) | any recent | Only if you would rather not install Python. |
 
-  Neither is in this repository because it is the organisers' material.
+Check your Python: `python3 --version` (macOS/Linux) or `py --version` (Windows).
 
-### 2. Get the code and put the data in place
+You also need **the kit's data** from the organisers' zip: `Mira/data` (holds `1000/shuttle/` and `10000/shuttle/`), and `Mira/practice/data` for the optional practice tracks. It is not in this repository because it is the organisers' material, and `.gitignore` keeps it out.
+
+### 2. Commands for your system
+Replace `<KIT>` with the folder where you unzipped the organisers' kit.
+
+**macOS / Linux (Terminal)**
 ```sh
-git clone <this repository's URL>
-cd <repository folder>
-cp -r /path/to/kit/Mira/data ./data                      # or: ln -s /path/to/kit/Mira/data data
-cp -r /path/to/kit/Mira/practice/data ./practice/data    # only for the practice tracks
-ls data/1000/shuttle                                     # aliases, dispatch, mail, notes, staff, questions
+git clone https://github.com/abhi-laksh/abhishek-hackthon-paytm-mira-problem.git
+cd abhishek-hackthon-paytm-mira-problem
+cp -r <KIT>/Mira/data ./data
+cp -r <KIT>/Mira/practice/data ./practice/data     # only for the practice tracks
+python3 --version                                    # 3.9 or later
+python3 starter.py data/1000/shuttle > my-pilot.jsonl
+python3 check.py shuttle 1000 my-pilot.jsonl
+python3 starter.py data/10000/shuttle > my-rollout.jsonl
+python3 check.py shuttle 10000 my-rollout.jsonl
 ```
 
-### 3. Produce and check the answers (the scored part)
-```sh
-python3 starter.py data/1000/shuttle > pilot.jsonl
-python3 check.py shuttle 1000 pilot.jsonl
-python3 starter.py data/10000/shuttle > rollout.jsonl
-python3 check.py shuttle 10000 rollout.jsonl
+**Windows (Command Prompt, `cmd.exe`)**
+```bat
+git clone https://github.com/abhi-laksh/abhishek-hackthon-paytm-mira-problem.git
+cd abhishek-hackthon-paytm-mira-problem
+xcopy /E /I <KIT>\Mira\data data
+xcopy /E /I <KIT>\Mira\practice\data practice\data
+set PYTHONUTF8=1
+py --version
+py starter.py data\1000\shuttle > my-pilot.jsonl
+py check.py shuttle 1000 my-pilot.jsonl
+py starter.py data\10000\shuttle > my-rollout.jsonl
+py check.py shuttle 10000 my-rollout.jsonl
 ```
-Expected, about 0.1 s and 0.7 s:
+- Use Command Prompt or PowerShell 7+. **Windows PowerShell 5.1** saves `>` output as UTF-16, which `check.py` cannot read. If you must use it, run `cmd /c "py starter.py data\1000\shuttle > my-pilot.jsonl"`.
+- `set PYTHONUTF8=1` lets the demo print the rupee sign and arrows in the Windows console.
+- Not run on Windows by us; the code uses only the standard library and plain ASCII output.
+
+**Any OS with Docker (no Python install)**, from inside the cloned folder after copying the data:
+```sh
+docker run --rm -v "$PWD":/app -w /app python:3.13-slim sh -c "python starter.py data/1000/shuttle > my-pilot.jsonl && python check.py shuttle 1000 my-pilot.jsonl"
+```
+On Windows Command Prompt use `-v "%cd%":/app` instead of `-v "$PWD":/app`. Any command below runs the same way inside `sh -c "..."`.
+
+### 3. What you should see
+Each run takes well under a second at 1,000 people. Expected checker output:
 ```text
 1113/1113 complete | 0 missing
 identity 1113/1113 | passage 1113/1113 | decision 1113/1113 | note 1113/1113
@@ -39,7 +66,7 @@ PASS
 Correct groups 44500/44500 | 20.00/20
 PASS
 ```
-`pilot.jsonl` and `rollout.jsonl` in this repository are the files we submitted; a fresh run reproduces them byte for byte (`cmp` prints nothing).
+`pilot.jsonl` and `rollout.jsonl` in this repository are the files we submitted; a fresh run reproduces them byte for byte (`cmp pilot.jsonl my-pilot.jsonl` on macOS/Linux or `fc /b pilot.jsonl my-pilot.jsonl` on Windows reports no difference).
 
 ### 4. New data
 Any folder with the same 6 files works: `python3 starter.py <folder> > answers.jsonl`.
