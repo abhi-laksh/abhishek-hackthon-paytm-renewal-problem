@@ -1,0 +1,65 @@
+"""Decision 1: the signed agreement, its amendments in effect, and the annual charges."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Dict, List, Optional, Tuple
+
+from . import money
+from .store import Store
+from .timeutil import Row, ist, ts, visible
+
+LOT = re.compile(r'Schedule\s+(\S+?)\.(?:\s|$)')
+SENDER = re.compile(r'Only offers from\s+(\S+?)\s+count')
+DESK = re.compile(r'Write to\s+(\S+?)\s+before\s+(\S+?)\s+to keep')
+
+
+@dataclass(frozen=True)
+class Agreement:
+    """What later decisions need from the agreement, beyond the scored fields."""
+    source: Row
+    lot: Optional[str]
+    desk: Optional[str]
+    sender: Optional[str]
+    cutoff: Optional[datetime]
+    current: int
+
+
+def riders_in_effect(store: Store, org: str, room: str, parent: str, now: datetime) -> List[Row]:
+    """Per series, the latest recorded signed copy already in effect."""
+    series: Dict[Optional[str], Row] = {}
+    for doc in store.room(org, room, 'documents'):
+        if doc['kind'] != 'amendment' or doc['parent'] != parent or doc['status'] != 'signed':
+            continue
+        if not visible(doc, now) or ts(doc['effective']) > now:
+            continue
+        key = doc.get('series')
+        if key not in series or ts(doc['at']) > ts(series[key]['at']):
+            series[key] = doc
+    return sorted(series.values(), key=lambda d: d['id'])
+
+
+def decide(store: Store, org: str, task: Row, now: datetime) -> Tuple[Optional[dict], Optional[Agreement]]:
+    src = store.docs.get((org, task['source']))
+    if not src:
+        return None, None
+    text = src['text']
+    lot, sender, desk = LOT.search(text), SENDER.search(text), DESK.search(text)
+    riders = riders_in_effect(store, org, task['room'], src['id'], now)
+    original = money.total(text, 'fleet')
+    current = original + sum(money.total(r['text'], 'standby vehicles') - money.total(r['text'], 'service credit')
+                             for r in riders)
+    cutoff = ts(desk.group(2)) if desk else None
+    result = {
+        'source': src['id'],
+        'riders': [r['id'] for r in riders],
+        'lot': lot.group(1) if lot else None,
+        'desk': desk.group(1) if desk else None,
+        'cutoff': ist(cutoff),
+        'original': original,
+        'current': current,
+    }
+    context = Agreement(source=src, lot=result['lot'], desk=result['desk'],
+                        sender=sender.group(1).lower() if sender else None, cutoff=cutoff, current=current)
+    return result, context
