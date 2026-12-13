@@ -133,7 +133,8 @@ def show_price_lines(store: Store, org: str, ans: dict) -> None:
     quote = store.docs.get((org, prc['quote'])) or {}
     print('    Quote %s (r%s) lines:' % (prc['quote'], quote.get('revision')))
     for item, how, amount, term in ex.quote_lines(quote.get('text') or ''):
-        print('      %-20s %-12s %-28s %s' % (item, term, how, ex.inr(amount)))
+        per_year = ' = %s / year' % ex.inr(ex.money.yearly(amount, term)) if how.startswith('recurring') else ''
+        print('      %-20s %-28s %s / %s%s' % (item, how, ex.inr(amount), term, per_year))
 
 
 # ---------- section 2: evidence ----------
