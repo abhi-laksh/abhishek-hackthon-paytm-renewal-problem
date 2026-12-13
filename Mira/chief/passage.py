@@ -23,7 +23,7 @@ Candidate = Tuple[int, datetime, str, Row, Row, Optional[str]]
 
 def parse_first_line(body: str) -> Optional[Tuple[int, Optional[str], str]]:
     """(pass number, trip or None for a cancellation, day), or None if the format is wrong."""
-    match = FIRST_LINE.fullmatch(body.split('\n', 1)[0])
+    match = FIRST_LINE.fullmatch(body.split('\n', 1)[0].rstrip('\r'))
     if not match:
         return None
     number, trip, _cancel, day = match.groups()

@@ -15,6 +15,7 @@ Rules (README section 03):
 Python 3.9+, standard library only. No model calls; nothing is sent to a printer.
 """
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, Optional, Tuple
@@ -33,9 +34,14 @@ def read_jsonl(path: Path) -> Iterator[dict]:
             if not line.strip():
                 continue
             try:
-                yield json.loads(line)
+                row = json.loads(line)
             except ValueError as error:
-                raise ValueError('%s:%d invalid JSON (%s)' % (path, number, error)) from error
+                print('WARNING %s:%d skipped, invalid JSON (%s)' % (path, number, error), file=sys.stderr)
+                continue
+            if isinstance(row, dict):
+                yield row
+            else:
+                print('WARNING %s:%d skipped, not an object' % (path, number), file=sys.stderr)
 
 
 def scope_key(record: dict) -> Key:

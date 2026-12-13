@@ -15,15 +15,19 @@ import sys
 from collections import defaultdict
 from typing import DefaultDict, Dict, Iterable, List, Mapping, Optional, Tuple
 
-from .timeutil import Row
+from .timeutil import Row, ts
 
 TABLES = ('staff', 'aliases', 'mail', 'dispatch', 'notes')
 REQUIRED = {
     'staff': ('id', 'org', 'staff'),
     'aliases': ('id', 'org', 'staff', 'email'),
     'mail': ('id', 'org', 'sender', 'to', 'sent', 'received', 'body'),
-    'dispatch': ('id', 'org', 'trip', 'kind', 'at'),
+    'dispatch': ('id', 'org', 'trip', 'kind', 'at', 'status', 'day'),
     'notes': ('id', 'org', 'owner', 'start'),
+}
+TIMES = {  # time fields that must parse when present; a bad one would otherwise null a whole rider
+    'aliases': ('start', 'end'), 'mail': ('sent', 'received'), 'dispatch': ('at', 'access_ends'),
+    'notes': ('start', 'forgot'),
 }
 Key = Tuple[str, str, str]  # (kind, org, value), e.g. ('addr', 'TW', 'mira.sen@tamarind.example')
 
@@ -86,7 +90,13 @@ class Store:
     def _valid(table: str, row: object) -> bool:
         if table not in REQUIRED or not isinstance(row, dict):
             return False
-        return all(isinstance(row.get(field), str) and row[field] for field in REQUIRED[table])
+        if not all(isinstance(row.get(field), str) and row[field] for field in REQUIRED[table]):
+            return False
+        if table == 'staff' and not isinstance(row.get('active'), bool):
+            return False
+        if table == 'dispatch' and not isinstance(row.get('revision', 0), int):
+            return False
+        return all(_parses(row.get(field)) for field in TIMES.get(table, ()))
 
     def _place(self, table: str, row: Row, remove: bool) -> None:
         for key in keys_of(table, row):
@@ -99,3 +109,14 @@ class Store:
             else:
                 bucket.append(row)
             self.version[key] += 1
+
+
+def _parses(value: object) -> bool:
+    """None (absent) is fine; anything else must be a readable ISO time."""
+    if value is None:
+        return True
+    try:
+        ts(value)
+        return True
+    except (TypeError, ValueError):
+        return False

@@ -29,8 +29,14 @@ def main() -> None:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     module = importlib.import_module(args.track)
     options = {'workers': args.workers} if args.track == 'rush' else {}
-    for row in module.solve(args.folder, **options):
-        print(json.dumps(row, allow_nan=False))
+    written = 0
+    try:
+        for row in module.solve(args.folder, **options):
+            print(json.dumps(row, allow_nan=False))
+            written += 1
+    except (KeyError, TypeError, ValueError, OSError) as error:
+        sys.exit('ERROR %s track stopped after %d rows, output is incomplete: %s: %s'
+                 % (args.track, written, type(error).__name__, error))
 
 
 if __name__ == '__main__':
